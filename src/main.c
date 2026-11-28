@@ -288,6 +288,8 @@ static JSValue js_gint_C_RGB(JSContext *ctx,JSValue *th,int argc,JSValue *argv)
 /* These are native gint key events, not the legacy EDL semantic actions.
    Unlike the v1 wait callback, raw events include TOUCH_DRAG, TOUCH_UP,
    physical key codes, shift/alpha and time (like PythonExtra). */
+extern JSValue JS_NewObjectPrealloc(JSContext *ctx, int n);
+
 static JSValue js_event_object(JSContext *ctx,key_event_t e)
 {
     /* MQuickJS uses a MOVING GC. Every JS_NewString/JS_SetPropertyStr can
@@ -295,7 +297,7 @@ static JSValue js_event_object(JSContext *ctx,key_event_t e)
        root; the returned pointer from JS_PushGCRef is updated by the GC. */
     JSGCRef event_ref;
     JSValue *event=JS_PushGCRef(ctx,&event_ref);
-    *event=JS_NewObject(ctx);
+    *event=JS_NewObjectPrealloc(ctx,8);
     if(JS_IsException(*event)){
         JSValue exception=*event;
         JS_PopGCRef(ctx,&event_ref);
