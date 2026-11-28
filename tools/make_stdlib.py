@@ -207,10 +207,25 @@ def generate(executable: str, header: pathlib.Path, atoms: pathlib.Path) -> None
     header.write_text(text)
     assert header.stat().st_size > 100 and atoms.stat().st_size > 100
 
+EVENT_ATOMS = ("type", "key", "time", "shift", "alpha", "mod")
+
+
+def prepare_builder(src: pathlib.Path, dst: pathlib.Path) -> None:
+    text = src.read_text()
+    marker = '    "input",\n};'
+    if text.count(marker) != 1:
+        raise ValueError("upstream predefined atom list changed")
+    atoms = ''.join(f'    "{name}",\n' for name in EVENT_ATOMS)
+    text = text.replace(marker, '    "input",\n' + atoms + '};', 1)
+    dst.write_text(text)
+
+
 if __name__ == "__main__":
     mode = sys.argv[1]
     if mode == "prepare" and len(sys.argv) == 4:
         prepare(pathlib.Path(sys.argv[2]), pathlib.Path(sys.argv[3]))
+    elif mode == "prepare-builder" and len(sys.argv) == 4:
+        prepare_builder(pathlib.Path(sys.argv[2]), pathlib.Path(sys.argv[3]))
     elif mode == "generate" and len(sys.argv) == 5:
         generate(sys.argv[2], pathlib.Path(sys.argv[3]), pathlib.Path(sys.argv[4]))
     else:

@@ -96,13 +96,46 @@ def patch_string_compare(source: str) -> str:
         raise ValueError("MQuickJS string comparison implementation changed")
     return source.replace(before, after, 1)
 
+def patch_event_atoms(source: str) -> str:
+    marker = "JSValue JS_SetPropertyUint32(JSContext *ctx, JSValue this_obj,"
+    if source.count(marker) != 1:
+        raise ValueError("MQuickJS property implementation changed")
+    helper = """JSValue qjs_new_event_object(JSContext *ctx, const int values[8])
+{
+    JSValue obj = JS_NewObjectPrealloc(ctx, 8);
+    if (JS_IsException(obj))
+        return obj;
+    JSGCRef obj_ref;
+    JSValue *root = JS_PushGCRef(ctx, &obj_ref);
+    *root = obj;
+    static const int atoms[8] = {
+        JS_ATOM_type, JS_ATOM_key, -'x', -'y', JS_ATOM_time,
+        JS_ATOM_shift, JS_ATOM_alpha, JS_ATOM_mod
+    };
+    for (unsigned i = 0; i < 8; i++) {
+        int atom = atoms[i];
+        JSValue key = atom < 0 ? JS_NewStringChar(-atom) : js_get_atom(ctx, atom);
+        JSValue value = i < 5 ? JS_NewInt32(ctx, values[i]) : JS_NewBool(values[i]);
+        if (JS_IsException(value) ||
+            JS_IsException(JS_SetPropertyInternal(ctx, *root, key, value, FALSE))) {
+            JS_PopGCRef(ctx, &obj_ref);
+            return JS_EXCEPTION;
+        }
+    }
+    return JS_PopGCRef(ctx, &obj_ref);
+}
+
+"""
+    return source.replace(marker, helper + marker, 1)
+
+
 def main() -> None:
     if len(sys.argv) != 3:
         raise SystemExit("usage: patch_mquickjs_gc.py <upstream/mquickjs.c> <output.c>")
     source = pathlib.Path(sys.argv[1]).read_text()
     output = pathlib.Path(sys.argv[2])
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(patch_string_compare(patch(source)))
+    output.write_text(patch_event_atoms(patch_string_compare(patch(source))))
 
 if __name__ == "__main__":
     main()

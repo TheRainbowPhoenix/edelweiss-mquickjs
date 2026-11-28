@@ -288,38 +288,15 @@ static JSValue js_gint_C_RGB(JSContext *ctx,JSValue *th,int argc,JSValue *argv)
 /* These are native gint key events, not the legacy EDL semantic actions.
    Unlike the v1 wait callback, raw events include TOUCH_DRAG, TOUCH_UP,
    physical key codes, shift/alpha and time (like PythonExtra). */
-extern JSValue JS_NewObjectPrealloc(JSContext *ctx, int n);
+extern JSValue qjs_new_event_object(JSContext *ctx, const int values[8]);
 
 static JSValue js_event_object(JSContext *ctx,key_event_t e)
 {
-    /* MQuickJS uses a MOVING GC. Every JS_NewString/JS_SetPropertyStr can
-       collect and relocate the result object. A C local JSValue is not a
-       root; the returned pointer from JS_PushGCRef is updated by the GC. */
-    JSGCRef event_ref;
-    JSValue *event=JS_PushGCRef(ctx,&event_ref);
-    *event=JS_NewObjectPrealloc(ctx,8);
-    if(JS_IsException(*event)){
-        JSValue exception=*event;
-        JS_PopGCRef(ctx,&event_ref);
-        return exception;
-    }
-    const char *fields[]={"type","key","x","y","time"};
     int touch=e.type==KEYEV_TOUCH_DOWN || e.type==KEYEV_TOUCH_UP ||
               e.type==KEYEV_TOUCH_DRAG;
-    int values[]={e.type,touch?0:e.key,touch?e.x:0,touch?e.y:0,e.time};
-    for(unsigned i=0;i<5;i++){
-        JSValue result=JS_SetPropertyStr(ctx,*event,fields[i],
-                                        JS_NewInt32(ctx,values[i]));
-        if(JS_IsException(result))goto fail;
-    }
-    if(JS_IsException(JS_SetPropertyStr(ctx,*event,"shift",JS_NewBool(!touch&&e.shift)))||
-       JS_IsException(JS_SetPropertyStr(ctx,*event,"alpha",JS_NewBool(!touch&&e.alpha)))||
-       JS_IsException(JS_SetPropertyStr(ctx,*event,"mod",JS_NewBool(!touch&&e.mod))))
-        goto fail;
-    return JS_PopGCRef(ctx,&event_ref);
-fail:
-    JS_PopGCRef(ctx,&event_ref);
-    return JS_EXCEPTION;
+    int values[]={e.type,touch?0:e.key,touch?e.x:0,touch?e.y:0,e.time,
+                  !touch&&e.shift,!touch&&e.alpha,!touch&&e.mod};
+    return qjs_new_event_object(ctx,values);
 }
 static JSValue js_gint_getkeyevent(JSContext *ctx,JSValue *th,int argc,JSValue *argv)
 {
