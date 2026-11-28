@@ -82,7 +82,16 @@ static void gc_update_threaded_pointers(JSContext *ctx,
 def patch(source: str) -> str:
     if source.count(OLD) != 1:
         raise ValueError("MQuickJS threaded-pointer implementation changed; inspect manually")
-    return source.replace(OLD, NEW, 1)
+    source = source.replace(OLD, NEW, 1)
+    before = """        c1 = string_get_cp(p1->buf + i);
+        c2 = string_get_cp(p2->buf + i);"""
+    after = """        if (((uint8_t)p1->buf[i] | (uint8_t)p2->buf[i]) < 0x80)
+            return (uint8_t)p1->buf[i] < (uint8_t)p2->buf[i] ? -1 : 1;
+        c1 = string_get_cp(p1->buf + i);
+        c2 = string_get_cp(p2->buf + i);"""
+    if source.count(before) != 1:
+        raise ValueError("MQuickJS string comparison implementation changed")
+    return source.replace(before, after, 1)
 
 def main() -> None:
     if len(sys.argv) != 3:
