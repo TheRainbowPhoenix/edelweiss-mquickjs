@@ -5,7 +5,7 @@ if(NOT FXSDK_PLATFORM_LONG STREQUAL "exword")
 endif()
 
 # Keep this branch to follow the latest EX-word runtime, or pin a commit/tag.
-set(EDELWEISS_REF "c452e9a3adf600750cd54d6c877da8f701ef4964" CACHE STRING "Upstream Edelweiss branch, tag or commit")
+set(EDELWEISS_REF "4514e35f945e1de3aaaa6491788a2e59c728b8e1" CACHE STRING "Upstream Edelweiss branch, tag or commit")
 set(EXWORD_APP_ID "QJSJS" CACHE STRING "Five-character dictionary installation ID")
 set(EXWORD_MODULE "qjs" CACHE STRING "D01 filename without its extension")
 set(EXWORD_HEAP_SIZE "393216" CACHE STRING "Payload-local gint heap in bytes")
