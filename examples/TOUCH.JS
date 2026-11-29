@@ -1,7 +1,13 @@
-var g=gint,x=-1,y=-1;
+var g=gint,x=-1,y=-1,level=2;
 g.touch_fast(1);
+g.touch_stabilize(level);
+function banner(){
+ g.drect(0,0,500,17,g.C_WHITE);
+ g.dtext(2,2,g.C_BLACK,"Touch | EXE stabilize "+level+"/4 | DEL clear | EXIT quit");
+ g.dupdate_rect(0,0,500,17);
+}
 g.dclear(g.C_WHITE);
-g.dtext(2,2,g.C_BLACK,"Fast touch | EXE clear | EXIT quit");
+g.dtext(2,2,g.C_BLACK,"Touch | EXE stabilize "+level+"/4 | DEL clear | EXIT quit");
 g.dupdate();
 while(true){
  var v=g.waitevent_packed();
@@ -9,7 +15,8 @@ while(true){
  if(t===1){
   var k=(v>>>22)&255;
   if(k===116||k===7)break;
-  if(k===21){g.dclear(g.C_WHITE);g.dupdate();x=-1;y=-1;}
+  if(k===21){level=(level+1)%5;g.touch_stabilize(level);banner();}
+  if(k===68){g.dclear(g.C_WHITE);banner();g.dupdate();x=-1;y=-1;}
  }else if(t===7){x=-1;y=-1;}
  else if(t===5||t===6){
   var nx=v&1023,ny=(v>>>10)&511;
@@ -21,4 +28,5 @@ while(true){
   }
  }
 }
+g.touch_stabilize(0);
 g.touch_fast(0);
