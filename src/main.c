@@ -514,6 +514,7 @@ static JSValue js_gint_ticks(JSContext *ctx,JSValue *th,int argc,JSValue *argv)
 }
 extern void edl_native_dupdate_rect(int,int,int,int);
 extern void edl_native_touch_fast(int);
+extern void edl_native_touch_stabilize(int);
 static JSValue js_gint_dupdate_rect(JSContext *ctx,JSValue *th,int argc,JSValue *argv)
 {
     (void)th;
@@ -521,6 +522,15 @@ static JSValue js_gint_dupdate_rect(JSContext *ctx,JSValue *th,int argc,JSValue 
     if(int_arg(ctx,argc,argv,0,&x1)||int_arg(ctx,argc,argv,1,&y1)||
        int_arg(ctx,argc,argv,2,&x2)||int_arg(ctx,argc,argv,3,&y2))return JS_EXCEPTION;
     edl_native_dupdate_rect(x1,y1,x2,y2);
+    return JS_UNDEFINED;
+}
+static JSValue js_gint_touch_stabilize(JSContext *ctx,JSValue *th,int argc,JSValue *argv)
+{
+    (void)th;
+    int level;
+    if(int_arg(ctx,argc,argv,0,&level))return JS_EXCEPTION;
+    if(level<0 || level>4)return JS_ThrowRangeError(ctx,"touch_stabilize: level must be 0..4");
+    edl_native_touch_stabilize(level);
     return JS_UNDEFINED;
 }
 static JSValue js_gint_touch_fast(JSContext *ctx,JSValue *th,int argc,JSValue *argv)
