@@ -37,6 +37,8 @@ static const JSPropDef exword_gint_props[] = {
     JS_CFUNC_DEF("getkeyevent", 1, js_gint_getkeyevent),
     JS_CFUNC_DEF("pollevent", 0, js_gint_pollevent),
     JS_CFUNC_DEF("pollevent_type", 0, js_gint_pollevent_type),
+    JS_CFUNC_DEF("pollevent_packed", 0, js_gint_pollevent_packed),
+    JS_CFUNC_DEF("waitevent_packed", 0, js_gint_waitevent_packed),
     JS_CFUNC_DEF("keydown", 1, js_gint_keydown),
     JS_CFUNC_DEF("keypressed", 1, js_gint_keypressed),
     JS_CFUNC_DEF("keyreleased", 1, js_gint_keyreleased),
