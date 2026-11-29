@@ -315,6 +315,11 @@ static JSValue js_gint_getkeyevent(JSContext *ctx,JSValue *th,int argc,JSValue *
         if(elapsed>=limit)return js_event_object(ctx,ev);
     }
 }
+static JSValue js_gint_pollevent_type(JSContext *ctx,JSValue *th,int argc,JSValue *argv)
+{
+    (void)th;(void)argc;(void)argv;
+    return JS_NewInt32(ctx,pollevent().type);
+}
 static JSValue js_gint_pollevent(JSContext *ctx,JSValue *th,int argc,JSValue *argv)
 {
     (void)th;(void)argc;(void)argv;
