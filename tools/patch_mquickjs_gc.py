@@ -102,27 +102,30 @@ def patch_event_atoms(source: str) -> str:
         raise ValueError("MQuickJS property implementation changed")
     helper = """JSValue qjs_new_event_object(JSContext *ctx, const int values[8])
 {
-    JSValue obj = JS_NewObjectPrealloc(ctx, 8);
-    if (JS_IsException(obj))
-        return obj;
-    JSGCRef obj_ref;
-    JSValue *root = JS_PushGCRef(ctx, &obj_ref);
-    *root = obj;
     static const int atoms[8] = {
         JS_ATOM_type, JS_ATOM_key, -'x', -'y', JS_ATOM_time,
         JS_ATOM_shift, JS_ATOM_alpha, JS_ATOM_mod
     };
-    for (unsigned i = 0; i < 8; i++) {
-        int atom = atoms[i];
-        JSValue key = atom < 0 ? JS_NewStringChar(-atom) : js_get_atom(ctx, atom);
-        JSValue value = i < 5 ? JS_NewInt32(ctx, values[i]) : JS_NewBool(values[i]);
-        if (JS_IsException(value) ||
-            JS_IsException(JS_SetPropertyInternal(ctx, *root, key, value, FALSE))) {
-            JS_PopGCRef(ctx, &obj_ref);
-            return JS_EXCEPTION;
-        }
+    JSValue obj = JS_NewObjectPrealloc(ctx, 8);
+    if (JS_IsException(obj))
+        return obj;
+    JSObject *p = JS_VALUE_TO_PTR(obj);
+    JSValueArray *arr = JS_VALUE_TO_PTR(p->props);
+    int hash_mask = JS_VALUE_GET_INT(arr->arr[1]);
+    for (int i = 0; i < 8; i++) {
+        JSValue key = atoms[i] < 0 ?
+            JS_NewStringChar(-atoms[i]) : js_get_atom(ctx, atoms[i]);
+        int idx = 2 + hash_mask + 1 + 3 * i;
+        JSProperty *pr = (JSProperty *)&arr->arr[idx];
+        int h = hash_prop(key) & hash_mask;
+        pr->key = key;
+        pr->value = i < 5 ? JS_NewShortInt(values[i]) : JS_NewBool(values[i]);
+        pr->prop_type = JS_PROP_NORMAL;
+        pr->hash_next = arr->arr[2 + h];
+        arr->arr[2 + h] = JS_NewShortInt(idx);
     }
-    return JS_PopGCRef(ctx, &obj_ref);
+    arr->arr[0] = JS_NewShortInt(8);
+    return obj;
 }
 
 """
