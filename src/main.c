@@ -488,6 +488,25 @@ static JSValue js_gint_ticks(JSContext *ctx,JSValue *th,int argc,JSValue *argv)
     (void)th;(void)argc;(void)argv;
     return JS_NewInt32(ctx,(int32_t)rtc_ticks());
 }
+extern void edl_native_dupdate_rect(int,int,int,int);
+extern void edl_native_touch_fast(int);
+static JSValue js_gint_dupdate_rect(JSContext *ctx,JSValue *th,int argc,JSValue *argv)
+{
+    (void)th;
+    int x1,y1,x2,y2;
+    if(int_arg(ctx,argc,argv,0,&x1)||int_arg(ctx,argc,argv,1,&y1)||
+       int_arg(ctx,argc,argv,2,&x2)||int_arg(ctx,argc,argv,3,&y2))return JS_EXCEPTION;
+    edl_native_dupdate_rect(x1,y1,x2,y2);
+    return JS_UNDEFINED;
+}
+static JSValue js_gint_touch_fast(JSContext *ctx,JSValue *th,int argc,JSValue *argv)
+{
+    (void)th;
+    int enabled;
+    if(int_arg(ctx,argc,argv,0,&enabled))return JS_EXCEPTION;
+    edl_native_touch_fast(enabled);
+    return JS_UNDEFINED;
+}
 static JSValue js_gint_dupdate(JSContext *ctx,JSValue *th,int argc,JSValue *argv)
 {
     (void)ctx;(void)th;(void)argc;(void)argv;
@@ -548,7 +567,7 @@ static int read_source(const char *path,char **out,size_t *length)
     unsigned at=0;
     while(at<(unsigned)size) {
         unsigned take=(unsigned)size-at;
-        if(take>256)take=256;
+        if(take>4096)take=4096;
         if(host->read(path,at,buf+at,take)!=(int)take) {
             free(buf);return -1;
         }
