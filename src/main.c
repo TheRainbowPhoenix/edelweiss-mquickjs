@@ -315,6 +315,25 @@ static JSValue js_gint_getkeyevent(JSContext *ctx,JSValue *th,int argc,JSValue *
         if(elapsed>=limit)return js_event_object(ctx,ev);
     }
 }
+static JSValue js_event_packed(JSContext *ctx,key_event_t ev)
+{
+    int touch=ev.type==KEYEV_TOUCH_DOWN || ev.type==KEYEV_TOUCH_UP ||
+        ev.type==KEYEV_TOUCH_DRAG;
+    unsigned x=touch?ev.x:0, y=touch?ev.y:0, key=touch?0:ev.key;
+    unsigned word=((key&255u)<<22) | (((unsigned)ev.type&7u)<<19) |
+        ((y&511u)<<10) | (x&1023u);
+    return JS_NewInt32(ctx,(int)word);
+}
+static JSValue js_gint_pollevent_packed(JSContext *ctx,JSValue *th,int argc,JSValue *argv)
+{
+    (void)th;(void)argc;(void)argv;
+    return js_event_packed(ctx,pollevent());
+}
+static JSValue js_gint_waitevent_packed(JSContext *ctx,JSValue *th,int argc,JSValue *argv)
+{
+    (void)th;(void)argc;(void)argv;
+    return js_event_packed(ctx,waitevent(NULL));
+}
 static JSValue js_gint_pollevent_type(JSContext *ctx,JSValue *th,int argc,JSValue *argv)
 {
     (void)th;(void)argc;(void)argv;
