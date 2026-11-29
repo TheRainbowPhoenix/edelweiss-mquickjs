@@ -84,13 +84,61 @@ def patch(source: str) -> str:
         raise ValueError("MQuickJS threaded-pointer implementation changed; inspect manually")
     return source.replace(OLD, NEW, 1)
 
+
+def patch_string_compare(source: str) -> str:
+    before = """        c1 = string_get_cp(p1->buf + i);
+        c2 = string_get_cp(p2->buf + i);"""
+    after = """        if (((uint8_t)p1->buf[i] | (uint8_t)p2->buf[i]) < 0x80)
+            return (uint8_t)p1->buf[i] < (uint8_t)p2->buf[i] ? -1 : 1;
+        c1 = string_get_cp(p1->buf + i);
+        c2 = string_get_cp(p2->buf + i);"""
+    if source.count(before) != 1:
+        raise ValueError("MQuickJS string comparison implementation changed")
+    return source.replace(before, after, 1)
+
+def patch_event_atoms(source: str) -> str:
+    marker = "JSValue JS_SetPropertyUint32(JSContext *ctx, JSValue this_obj,"
+    if source.count(marker) != 1:
+        raise ValueError("MQuickJS property implementation changed")
+    helper = """JSValue qjs_new_event_object(JSContext *ctx, const int values[8])
+{
+    static const int atoms[8] = {
+        JS_ATOM_type, JS_ATOM_key, -'x', -'y', JS_ATOM_time,
+        JS_ATOM_shift, JS_ATOM_alpha, JS_ATOM_mod
+    };
+    JSValue obj = JS_NewObjectPrealloc(ctx, 8);
+    if (JS_IsException(obj))
+        return obj;
+    JSObject *p = JS_VALUE_TO_PTR(obj);
+    JSValueArray *arr = JS_VALUE_TO_PTR(p->props);
+    int hash_mask = JS_VALUE_GET_INT(arr->arr[1]);
+    for (int i = 0; i < 8; i++) {
+        JSValue key = atoms[i] < 0 ?
+            JS_NewStringChar(-atoms[i]) : js_get_atom(ctx, atoms[i]);
+        int idx = 2 + hash_mask + 1 + 3 * i;
+        JSProperty *pr = (JSProperty *)&arr->arr[idx];
+        int h = hash_prop(key) & hash_mask;
+        pr->key = key;
+        pr->value = i < 5 ? JS_NewShortInt(values[i]) : JS_NewBool(values[i]);
+        pr->prop_type = JS_PROP_NORMAL;
+        pr->hash_next = arr->arr[2 + h];
+        arr->arr[2 + h] = JS_NewShortInt(idx);
+    }
+    arr->arr[0] = JS_NewShortInt(8);
+    return obj;
+}
+
+"""
+    return source.replace(marker, helper + marker, 1)
+
+
 def main() -> None:
     if len(sys.argv) != 3:
         raise SystemExit("usage: patch_mquickjs_gc.py <upstream/mquickjs.c> <output.c>")
     source = pathlib.Path(sys.argv[1]).read_text()
     output = pathlib.Path(sys.argv[2])
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(patch(source))
+    output.write_text(patch_event_atoms(patch_string_compare(patch(source))))
 
 if __name__ == "__main__":
     main()

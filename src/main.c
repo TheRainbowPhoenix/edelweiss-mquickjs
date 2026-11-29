@@ -288,36 +288,15 @@ static JSValue js_gint_C_RGB(JSContext *ctx,JSValue *th,int argc,JSValue *argv)
 /* These are native gint key events, not the legacy EDL semantic actions.
    Unlike the v1 wait callback, raw events include TOUCH_DRAG, TOUCH_UP,
    physical key codes, shift/alpha and time (like PythonExtra). */
+extern JSValue qjs_new_event_object(JSContext *ctx, const int values[8]);
+
 static JSValue js_event_object(JSContext *ctx,key_event_t e)
 {
-    /* MQuickJS uses a MOVING GC. Every JS_NewString/JS_SetPropertyStr can
-       collect and relocate the result object. A C local JSValue is not a
-       root; the returned pointer from JS_PushGCRef is updated by the GC. */
-    JSGCRef event_ref;
-    JSValue *event=JS_PushGCRef(ctx,&event_ref);
-    *event=JS_NewObject(ctx);
-    if(JS_IsException(*event)){
-        JSValue exception=*event;
-        JS_PopGCRef(ctx,&event_ref);
-        return exception;
-    }
-    const char *fields[]={"type","key","x","y","time"};
     int touch=e.type==KEYEV_TOUCH_DOWN || e.type==KEYEV_TOUCH_UP ||
               e.type==KEYEV_TOUCH_DRAG;
-    int values[]={e.type,touch?0:e.key,touch?e.x:0,touch?e.y:0,e.time};
-    for(unsigned i=0;i<5;i++){
-        JSValue result=JS_SetPropertyStr(ctx,*event,fields[i],
-                                        JS_NewInt32(ctx,values[i]));
-        if(JS_IsException(result))goto fail;
-    }
-    if(JS_IsException(JS_SetPropertyStr(ctx,*event,"shift",JS_NewBool(!touch&&e.shift)))||
-       JS_IsException(JS_SetPropertyStr(ctx,*event,"alpha",JS_NewBool(!touch&&e.alpha)))||
-       JS_IsException(JS_SetPropertyStr(ctx,*event,"mod",JS_NewBool(!touch&&e.mod))))
-        goto fail;
-    return JS_PopGCRef(ctx,&event_ref);
-fail:
-    JS_PopGCRef(ctx,&event_ref);
-    return JS_EXCEPTION;
+    int values[]={e.type,touch?0:e.key,touch?e.x:0,touch?e.y:0,e.time,
+                  !touch&&e.shift,!touch&&e.alpha,!touch&&e.mod};
+    return qjs_new_event_object(ctx,values);
 }
 static JSValue js_gint_getkeyevent(JSContext *ctx,JSValue *th,int argc,JSValue *argv)
 {
@@ -335,6 +314,30 @@ static JSValue js_gint_getkeyevent(JSContext *ctx,JSValue *th,int argc,JSValue *
         uint32_t elapsed=now>=begin?now-begin:day-begin+now;
         if(elapsed>=limit)return js_event_object(ctx,ev);
     }
+}
+static JSValue js_event_packed(JSContext *ctx,key_event_t ev)
+{
+    int touch=ev.type==KEYEV_TOUCH_DOWN || ev.type==KEYEV_TOUCH_UP ||
+        ev.type==KEYEV_TOUCH_DRAG;
+    unsigned x=touch?ev.x:0, y=touch?ev.y:0, key=touch?0:ev.key;
+    unsigned word=((key&255u)<<22) | (((unsigned)ev.type&7u)<<19) |
+        ((y&511u)<<10) | (x&1023u);
+    return JS_NewInt32(ctx,(int)word);
+}
+static JSValue js_gint_pollevent_packed(JSContext *ctx,JSValue *th,int argc,JSValue *argv)
+{
+    (void)th;(void)argc;(void)argv;
+    return js_event_packed(ctx,pollevent());
+}
+static JSValue js_gint_waitevent_packed(JSContext *ctx,JSValue *th,int argc,JSValue *argv)
+{
+    (void)th;(void)argc;(void)argv;
+    return js_event_packed(ctx,waitevent(NULL));
+}
+static JSValue js_gint_pollevent_type(JSContext *ctx,JSValue *th,int argc,JSValue *argv)
+{
+    (void)th;(void)argc;(void)argv;
+    return JS_NewInt32(ctx,pollevent().type);
 }
 static JSValue js_gint_pollevent(JSContext *ctx,JSValue *th,int argc,JSValue *argv)
 {
@@ -509,6 +512,35 @@ static JSValue js_gint_ticks(JSContext *ctx,JSValue *th,int argc,JSValue *argv)
     (void)th;(void)argc;(void)argv;
     return JS_NewInt32(ctx,(int32_t)rtc_ticks());
 }
+extern void edl_native_dupdate_rect(int,int,int,int);
+extern void edl_native_touch_fast(int);
+extern void edl_native_touch_stabilize(int);
+static JSValue js_gint_dupdate_rect(JSContext *ctx,JSValue *th,int argc,JSValue *argv)
+{
+    (void)th;
+    int x1,y1,x2,y2;
+    if(int_arg(ctx,argc,argv,0,&x1)||int_arg(ctx,argc,argv,1,&y1)||
+       int_arg(ctx,argc,argv,2,&x2)||int_arg(ctx,argc,argv,3,&y2))return JS_EXCEPTION;
+    edl_native_dupdate_rect(x1,y1,x2,y2);
+    return JS_UNDEFINED;
+}
+static JSValue js_gint_touch_stabilize(JSContext *ctx,JSValue *th,int argc,JSValue *argv)
+{
+    (void)th;
+    int level;
+    if(int_arg(ctx,argc,argv,0,&level))return JS_EXCEPTION;
+    if(level<0 || level>4)return JS_ThrowRangeError(ctx,"touch_stabilize: level must be 0..4");
+    edl_native_touch_stabilize(level);
+    return JS_UNDEFINED;
+}
+static JSValue js_gint_touch_fast(JSContext *ctx,JSValue *th,int argc,JSValue *argv)
+{
+    (void)th;
+    int enabled;
+    if(int_arg(ctx,argc,argv,0,&enabled))return JS_EXCEPTION;
+    edl_native_touch_fast(enabled);
+    return JS_UNDEFINED;
+}
 static JSValue js_gint_dupdate(JSContext *ctx,JSValue *th,int argc,JSValue *argv)
 {
     (void)ctx;(void)th;(void)argc;(void)argv;
@@ -569,7 +601,7 @@ static int read_source(const char *path,char **out,size_t *length)
     unsigned at=0;
     while(at<(unsigned)size) {
         unsigned take=(unsigned)size-at;
-        if(take>256)take=256;
+        if(take>4096)take=4096;
         if(host->read(path,at,buf+at,take)!=(int)take) {
             free(buf);return -1;
         }

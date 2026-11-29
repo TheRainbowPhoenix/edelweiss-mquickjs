@@ -29,6 +29,14 @@ t=g.ticks();
 for(i=0;i<1500;i++)o=g.pollevent();
 report("events 1500",t);
 
+t=g.ticks();
+for(i=0;i<1500;i++)o=g.pollevent_type();
+report("events type-only 1500",t);
+
+t=g.ticks();
+for(i=0;i<1500;i++)o=g.pollevent_packed();
+report("events packed 1500",t);
+
 g.dclear(g.C_WHITE);
 t=g.ticks();
 for(i=0;i<180;i++){

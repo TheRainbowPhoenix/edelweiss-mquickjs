@@ -30,10 +30,16 @@ static const JSPropDef exword_gint_props[] = {
     JS_CFUNC_DEF("dwindow_set", 4, js_gint_dwindow_set),
     JS_CFUNC_DEF("dwindow_get", 0, js_gint_dwindow_get),
     JS_CFUNC_DEF("dupdate", 0, js_gint_dupdate),
+    JS_CFUNC_DEF("dupdate_rect", 4, js_gint_dupdate_rect),
+    JS_CFUNC_DEF("touch_fast", 1, js_gint_touch_fast),
+    JS_CFUNC_DEF("touch_stabilize", 1, js_gint_touch_stabilize),
     JS_CFUNC_DEF("ticks", 0, js_gint_ticks),
     JS_CFUNC_DEF("getkey", 0, js_gint_getkey),
     JS_CFUNC_DEF("getkeyevent", 1, js_gint_getkeyevent),
     JS_CFUNC_DEF("pollevent", 0, js_gint_pollevent),
+    JS_CFUNC_DEF("pollevent_type", 0, js_gint_pollevent_type),
+    JS_CFUNC_DEF("pollevent_packed", 0, js_gint_pollevent_packed),
+    JS_CFUNC_DEF("waitevent_packed", 0, js_gint_waitevent_packed),
     JS_CFUNC_DEF("keydown", 1, js_gint_keydown),
     JS_CFUNC_DEF("keypressed", 1, js_gint_keypressed),
     JS_CFUNC_DEF("keyreleased", 1, js_gint_keyreleased),
@@ -207,10 +213,25 @@ def generate(executable: str, header: pathlib.Path, atoms: pathlib.Path) -> None
     header.write_text(text)
     assert header.stat().st_size > 100 and atoms.stat().st_size > 100
 
+EVENT_ATOMS = ("type", "key", "time", "shift", "alpha", "mod")
+
+
+def prepare_builder(src: pathlib.Path, dst: pathlib.Path) -> None:
+    text = src.read_text()
+    marker = '    "input",\n};'
+    if text.count(marker) != 1:
+        raise ValueError("upstream predefined atom list changed")
+    atoms = ''.join(f'    "{name}",\n' for name in EVENT_ATOMS)
+    text = text.replace(marker, '    "input",\n' + atoms + '};', 1)
+    dst.write_text(text)
+
+
 if __name__ == "__main__":
     mode = sys.argv[1]
     if mode == "prepare" and len(sys.argv) == 4:
         prepare(pathlib.Path(sys.argv[2]), pathlib.Path(sys.argv[3]))
+    elif mode == "prepare-builder" and len(sys.argv) == 4:
+        prepare_builder(pathlib.Path(sys.argv[2]), pathlib.Path(sys.argv[3]))
     elif mode == "generate" and len(sys.argv) == 5:
         generate(sys.argv[2], pathlib.Path(sys.argv[3]), pathlib.Path(sys.argv[4]))
     else:

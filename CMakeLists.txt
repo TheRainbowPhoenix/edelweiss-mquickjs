@@ -5,7 +5,7 @@ if(NOT FXSDK_PLATFORM_LONG STREQUAL "exword")
 endif()
 
 # Keep this branch to follow the latest EX-word runtime, or pin a commit/tag.
-set(EDELWEISS_REF "72633557214d2ccaae671717d821a1d4e2f230f9" CACHE STRING "Upstream Edelweiss branch, tag or commit")
+set(EDELWEISS_REF "0847636675c03ada7359d18713ebed2eb8e08c8a" CACHE STRING "Upstream Edelweiss branch, tag or commit")
 set(EXWORD_APP_ID "QJSJS" CACHE STRING "Five-character dictionary installation ID")
 set(EXWORD_MODULE "qjs" CACHE STRING "D01 filename without its extension")
 set(EXWORD_HEAP_SIZE "393216" CACHE STRING "Payload-local gint heap in bytes")
@@ -56,8 +56,10 @@ add_custom_command(
   COMMAND "${CMAKE_COMMAND}" -E make_directory "${GENERATED}"
   COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/make_stdlib.py"
     prepare "${mquickjs_SOURCE_DIR}/mqjs_stdlib.c" "${GENERATED}/port_stdlib.c"
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/make_stdlib.py"
+    prepare-builder "${mquickjs_SOURCE_DIR}/mquickjs_build.c" "${GENERATED}/port_builder.c"
   COMMAND "${HOST_CC}" -O2 -D_GNU_SOURCE "-I${mquickjs_SOURCE_DIR}"
-    "${GENERATED}/port_stdlib.c" "${mquickjs_SOURCE_DIR}/mquickjs_build.c"
+    "${GENERATED}/port_stdlib.c" "${GENERATED}/port_builder.c"
     -lm -o "${GENERATED}/mqjs_stdlib_host"
   COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/make_stdlib.py"
     generate "${GENERATED}/mqjs_stdlib_host" "${JS_STDLIB_HEADER}" "${JS_ATOM_HEADER}"
