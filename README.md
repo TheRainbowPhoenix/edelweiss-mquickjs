@@ -149,3 +149,11 @@ only accepts source `.JS` files.
 
 MIT-licensed upstream MQuickJS remains fetched from its original repository.
 The application-specific glue uses that upstream code without vendoring it.
+
+## Takeover branch
+
+CMake and CI build against Edelweiss's `takeover` branch. The standalone
+MQuickJS package now soft-reboots when its resident host session ends.
+The interpreter and its filesystem/display/input services still use the
+OS-backed EDL ABI; its heap has not been enlarged to consume OS-owned RAM.
+See [the upstream takeover contract](https://github.com/TheRainbowPhoenix/Edelweiss/blob/takeover/docs/TAKEOVER.md).
