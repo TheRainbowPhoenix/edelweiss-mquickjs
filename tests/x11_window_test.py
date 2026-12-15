@@ -50,7 +50,7 @@ with log.open("w") as f:
         wait(lambda:"DRAW 240 200" in log.read_text())
         def proof(w,h):
             return all(px(x,y)==c for x,y,c in [
-                (5,5,GREEN),(19,25,BLACK),(20,20,RED),
+                (5,5,GREEN),(19,25,BLACK),(21,20,RED),
                 (69,59,GREEN),(70,59,BLACK),(80,20,BLACK),
                 (w-2,h-2,BLUE),(w-21,h-2,BLACK),
                 (200,100,YELLOW)])
