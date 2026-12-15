@@ -1,0 +1,42 @@
+name: MicroQuickJS native X11
+on:
+  push:
+    branches: [x11-windowed]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mqjs-x11-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native-x11:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: bellard/mquickjs
+          ref: 7dbcb772e3370951dda120de9ce38a749b5ca6eb
+          path: build/engine
+          persist-credentials: false
+      - name: Install native X11 test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libx11-dev xvfb xauth python3-xlib python3-pil
+      - name: Build native Linux interpreter
+        run: bash tools/build-x11.sh build/engine build/x11
+      - name: Validate demo syntax
+        run: |
+          for f in examples/*.JS tests/x11_clip.JS; do node --check < "$f"; done
+      - name: Verify native window clipping and lifecycle
+        run: xvfb-run -a -s '-screen 0 640x480x24' /usr/bin/python3 tests/x11_window_test.py build/x11/mqjs build/x11-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mqjs-x11-window-evidence
+          path: build/x11-evidence/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mqjs-linux-native
+          path: build/x11/mqjs

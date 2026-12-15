@@ -157,3 +157,7 @@ MQuickJS package now soft-reboots when its resident host session ends.
 The interpreter and its filesystem/display/input services still use the
 OS-backed EDL ABI; its heap has not been enlarged to consume OS-owned RAM.
 See [the upstream takeover contract](https://github.com/TheRainbowPhoenix/Edelweiss/blob/takeover/docs/TAKEOVER.md).
+
+## Native Linux/X11 (experimental)
+
+The `x11-windowed` branch adds a separate Linux interpreter using the existing `gint` drawing API inside a managed, clipped X11 client window, plus a small `x11` window/event helper. See [the X11 backend guide](docs/x11.md) for builds, examples and validation. The original EX-word/Edelweiss build remains available.

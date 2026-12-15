@@ -12,15 +12,17 @@ function sprite(rows,scale){
   return g.image_rgb565(width,height,pixels);
 }
 var run=[sprite(RUN1,2),sprite(RUN2,2)],duck=sprite(DUCK,2),cactus=sprite(CACTUS,2);
-var ground=g.DHEIGHT-40,frame=0,score=0,high=0,state=0;
+var ground=g.height()-40,frame=0,score=0,high=0,state=0;
 var py=0,vy=0,jumping=false,obstacles=[],spawn=45,running=true;
 function reset(){state=1;score=0;py=0;vy=0;jumping=false;obstacles=[];spawn=45;frame=0;}
 function collision(ax,ay,aw,ah,bx,by,bw,bh){
   return ax<bx+bw&&ax+aw>bx&&ay<by+bh&&ay+ah>by;
 }
 while(running){
+  ground=Math.max(24,g.height()-40);
   var ev=g.getkeyevent(30),doJump=false,doStart=false;
   while(ev.type!==g.KEYEV_NONE){
+    if(ev.type===g.KEYEV_TOUCH_DOWN){if(state!==1)doStart=true;else doJump=true;}
     if(ev.type===g.KEYEV_DOWN){
       if(ev.key===g.KEY_EXIT||ev.key===g.KEY_ACON)running=false;
       if(ev.key===g.KEY_EXE||ev.key===g.KEY_5)doStart=true;
@@ -36,7 +38,7 @@ while(running){
     frame++;
     py+=vy;
     if(py<0)vy+=1;else{py=0;vy=0;jumping=false;}
-    if(--spawn<=0){obstacles.push(g.DWIDTH);spawn=35+((Math.random()*35)|0);}
+    if(--spawn<=0){obstacles.push(g.width());spawn=35+((Math.random()*35)|0);}
     var remaining=[];
     for(var k=0;k<obstacles.length;k++){
       var ox=obstacles[k]-6;
@@ -49,10 +51,10 @@ while(running){
     obstacles=remaining;
   }
   g.dclear(WHITE);
-  g.dline(0,ground,g.DWIDTH-1,ground,BLACK);
+  g.dline(0,ground,g.width()-1,ground,BLACK);
   if(state===0){
-    g.dtext((g.DWIDTH/2)-40,100,BLACK,"DINO RUN");
-    g.dtext((g.DWIDTH/2)-65,125,BLACK,"EXE to start | EXIT quits");
+    g.dtext(Math.max(2,(g.width()/2)-40),Math.max(2,(g.height()/2)-24),BLACK,"DINO RUN");
+    g.dtext(Math.max(2,(g.width()/2)-65),Math.max(14,(g.height()/2)),BLACK,"Tap/EXE to start");
   }else{
     if(ducking&&!jumping)g.dimage(25,ground-16,duck);
     else g.dimage(25,ground-18+py,run[(frame/5|0)%2]);
@@ -60,8 +62,8 @@ while(running){
     g.dtext(10,10,BLACK,"Score: "+score);
   }
   if(state===2){
-    g.dtext((g.DWIDTH/2)-40,100,BLACK,"GAME OVER");
-    g.dtext((g.DWIDTH/2)-50,125,BLACK,"High: "+high+"  EXE restarts");
+    g.dtext(Math.max(2,(g.width()/2)-40),Math.max(2,(g.height()/2)-24),BLACK,"GAME OVER");
+    g.dtext(Math.max(2,(g.width()/2)-50),Math.max(14,(g.height()/2)),BLACK,"High: "+high+"  EXE restarts");
   }
   g.dupdate();
 }
