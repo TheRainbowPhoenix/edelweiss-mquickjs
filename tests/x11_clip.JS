@@ -26,6 +26,13 @@ function draw(){
     x11.setClip(w-20,h-20,w+50,h+50);
     x11.clear(g.C_BLUE);
     x11.resetClip();
+    // Make actual resize visible even on a black Xvfb desktop.
+    // These are rendered by the JS client, not added by the host.
+    g.dline(0,0,w-1,0,g.C_WHITE);
+    g.dline(0,0,0,h-1,g.C_WHITE);
+    g.dline(w-1,0,w-1,h-1,g.C_WHITE);
+    g.dline(0,h-1,w-1,h-1,g.C_WHITE);
+    g.dtext(82,8,g.C_WHITE,w+" x "+h);
     x11.present();
     print("DRAW "+w+" "+h);
 }

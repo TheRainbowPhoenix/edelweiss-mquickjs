@@ -6,7 +6,7 @@ import subprocess
 import sys
 import time
 from Xlib import X, display, protocol
-from PIL import ImageGrab
+from PIL import ImageGrab, ImageChops
 
 exe=Path(sys.argv[1]).resolve()
 out=Path(sys.argv[2]).resolve()
@@ -42,7 +42,9 @@ with log.open("w") as f:
         im=root.get_image(x,y,1,1,X.ZPixmap,0xffffffff)
         return int.from_bytes(im.data[:4],sys.byteorder)&0xffffff
     def screenshot(name):
-        ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).save(out/name)
+        image=ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
+        image.save(out/name)
+        return image
     try:
         win=wait(find)
         win.configure(x=0,y=0,stack_mode=X.Below)
@@ -55,17 +57,20 @@ with log.open("w") as f:
                 (w-2,h-2,BLUE),(w-21,h-2,BLACK),
                 (200,100,YELLOW)])
         wait(lambda:proof(240,200))
-        screenshot("clipped-window.png")
+        clipped=screenshot("clipped-window.png")
         win.configure(width=320,height=240)
         d.sync()
         wait(lambda:"DRAW 320 240" in log.read_text())
         wait(lambda:proof(320,240))
-        screenshot("resized-window.png")
+        resized=screenshot("resized-window.png")
+        assert ImageChops.difference(clipped,resized).getbbox(),"identical resize evidence"
+        assert px(319,0)==0xffffff and px(319,239)==0xffffff,"resized frame missing"
         # Expose the client again after moving the independent sibling.
         neighbor.configure(x=330,y=70)
         d.sync()
         wait(lambda:px(200,100)==BLACK and px(350,100)==YELLOW)
-        screenshot("exposed-window.png")
+        exposed=screenshot("exposed-window.png")
+        assert ImageChops.difference(resized,exposed).getbbox(),"identical expose evidence"
         # X11 button event is relative to the application's window.
         e=protocol.event.ButtonPress(time=X.CurrentTime,root=root,window=win,
             child=X.NONE,root_x=31,root_y=42,event_x=31,event_y=42,
